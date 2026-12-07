@@ -203,7 +203,14 @@ def generar_reporte_general_y_descuentos():
     nombre_archivo = "reporte_general_asistencia.csv"
     with open(nombre_archivo, mode="w", newline="", encoding="utf-8") as archivo:
         escritor = csv.writer(archivo)
-        escritor.writerow(["DNI", "Nombre", "Cargo", "Dias_Asistidos", "Dias_Con_Tardanza", "Descuento_Total_Soles"])
+        escritor.writerow([
+            "DNI",
+            "Nombre",
+            "Cargo",
+            "Dias_Asistidos",
+            "Dias_Con_Tardanza",
+            "Descuento_Total_Soles"
+        ])
         escritor.writerows(datos_para_csv)
 
     print(f"[EXPORTACIÓN EXITOSA] El archivo '{nombre_archivo}' ha sido generado correctamente.\n")

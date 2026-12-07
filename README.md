@@ -2,6 +2,17 @@
 
 Programa de consola en Python para registrar entradas/salidas de trabajadores, consultar reportes individuales y generar un reporte general con descuentos por tardanza (exportado a CSV).
 
+## Objetivo del proyecto
+
+Facilitar el control de asistencia de los trabajadores mediante un programa desarrollado en Python que permita registrar los horarios de entrada y salida, identificar tardanzas y generar reportes.
+
+## Alcance del sistema
+
+- Registro de asistencia de los trabajadores.
+- Consulta del historial individual mediante el DNI.
+- Cálculo de descuentos por tardanza.
+- Generación de reportes generales en formato CSV.
+
 ## Requisitos
 
 - **Python 3.15** (o superior)

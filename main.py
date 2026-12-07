@@ -14,6 +14,10 @@ from datetime import datetime
 # 1. BASE DE DATOS INICIAL (Estructuras de datos: Diccionarios y Listas)
 # ==============================================================================
 trabajadores = {
+    "72893232": {"nombre": "Alejandro Rojas ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "72893232": {"nombre": "Gustavo Herrera ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "72893232": {"nombre": "Diego Vera ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "71234567": {"nombre": "Enrique Vans", "cargo": "Operario", "sueldo_base": 1500.0, "meta_horas": 160.0},
     "71234567": {"nombre": "Carlos Mendoza", "cargo": "Operario", "sueldo_base": 1500.0, "meta_horas": 160.0},
     "72345678": {"nombre": "María Fernández", "cargo": "Asistente", "sueldo_base": 1800.0, "meta_horas": 160.0},
     "73456789": {"nombre": "Luis Torres", "cargo": "Supervisor", "sueldo_base": 2500.0, "meta_horas": 160.0},

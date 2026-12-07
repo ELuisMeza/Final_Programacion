@@ -29,10 +29,12 @@ trabajadores = {
 registros_asistencia = []
 
 # Regla de tolerancia / Horario oficial
-HORA_ENTRADA_OFICIAL = 9   # 09:00 AM
-HORA_SALIDA_OFICIAL = 17   # 05:00 PM (17:00 hrs)
-TARIFA_DESCUENTO_TARDANZA = 0.5  # Descuento de 0.5 por cada día de tardanza
+# Horario oficial de trabajo
+HORA_ENTRADA_OFICIAL = 9
+HORA_SALIDA_OFICIAL = 17
 
+# Descuento por día de tardanza
+TARIFA_DESCUENTO_TARDANZA = 0.5
 
 # ==============================================================================
 # 2. MÓDULO DE REGISTRO DE ASISTENCIA (Entrada y Salida diferenciadas)

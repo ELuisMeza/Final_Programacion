@@ -8,51 +8,134 @@ Original file is located at
 """
 
 import csv
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
+
+try:
+    from zoneinfo import ZoneInfo
+    ZONA_PERU = ZoneInfo("America/Lima")
+except Exception:
+    ZONA_PERU = timezone(timedelta(hours=-5))
 
 # ==============================================================================
-# 1. BASE DE DATOS INICIAL (Estructuras de datos: Diccionarios y Listas)
+# 1. BASE DE DATOS INICIAL (Diccionarios y Listas)
 # ==============================================================================
 trabajadores = {
-    "72893233": {"nombre": "Alejandro Rojas ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
-    "72893231": {"nombre": "Gustavo Herrera ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
-    "72893232": {"nombre": "Diego Vera ", "cargo": "auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "72893233": {"nombre": "Alejandro Rojas", "cargo": "Auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "72893231": {"nombre": "Gustavo Herrera", "cargo": "Auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
+    "72893232": {"nombre": "Diego Vera", "cargo": "Auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
     "71234567": {"nombre": "Enrique Vans", "cargo": "Operario", "sueldo_base": 1500.0, "meta_horas": 160.0},
-    "71234567": {"nombre": "Carlos Mendoza", "cargo": "Operario", "sueldo_base": 1500.0, "meta_horas": 160.0},
+    "71234568": {"nombre": "Carlos Mendoza", "cargo": "Operario", "sueldo_base": 1500.0, "meta_horas": 160.0},
     "72345678": {"nombre": "María Fernández", "cargo": "Asistente", "sueldo_base": 1800.0, "meta_horas": 160.0},
     "73456789": {"nombre": "Luis Torres", "cargo": "Supervisor", "sueldo_base": 2500.0, "meta_horas": 160.0},
-    "74567890": {"nombre": "Ana Rojas", "cargo": "Analista", "sueldo_base": 2200.0, "meta_horas": 160.0}
+    "74567890": {"nombre": "Ana Rojas", "cargo": "Analista", "sueldo_base": 2200.0, "meta_horas": 160.0},
 }
 
-# Historial temporal de asistencias diarias en memoria
-# Estructura: {"dni", "fecha", "hora_entrada", "hora_salida", "tardanza_minutos"}
+# Historial de asistencias en memoria
+# Cada elemento: {"dni", "fecha", "hora_entrada", "hora_salida", "horas_trabajadas", "tardanza_minutos"}
 registros_asistencia = []
 
-# Regla de tolerancia / Horario oficial
-# Horario oficial de trabajo
-HORA_ENTRADA_OFICIAL = 9
-HORA_SALIDA_OFICIAL = 17
+# Reglas de horario, permisos y descuento
+HORA_ENTRADA_OFICIAL = 9           # 09:00 a.m. hora peruana
+MINUTO_ENTRADA_OFICIAL = 0
+DESCUENTO_POR_MINUTO_TARDE = 0.25  # S/ 0.25 por cada minuto de tardanza
+CLAVE_REPORTE_GENERAL = "RRHH2026" # Clave de permiso para generar reporte general
 
-# Descuento por día de tardanza
-TARIFA_DESCUENTO_TARDANZA = 0.5
 
 # ==============================================================================
-# 2. MÓDULO DE REGISTRO DE ASISTENCIA (Entrada y Salida diferenciadas)
+# 2. FUNCIONES AUXILIARES (HORA , VALIDACIÓN Y PERMISOS)
 # ==============================================================================
-def registrar_asistencia_manual():
-    print("\n--- REGISTRO DE ASISTENCIA ---")
-    print("1. Marcar ENTRADA (Límite: 09:00 a.m.)")
-    print("2. Marcar SALIDA (Estándar: 05:00 p.m.)")
+def obtener_hora_peru() -> datetime:
+    return datetime.now(ZONA_PERU)   #Devuelve la fecha y hora actual en zona horaria de Perú (America/Lima, UTC-5)
+
+
+def normalizar_dni(dni_crudo: str) -> str:
+    """Limpia espacios y caracteres de control enviados por teclado o escáner."""
+    return dni_crudo.strip()
+
+
+def es_formato_dni_valido(dni: str) -> bool:
+    """Valida que el DNI tenga exactamente 8 dígitos numéricos."""
+    return dni.isdigit() and len(dni) == 8
+
+
+def calcular_minutos_tardanza(hora_entrada: datetime) -> int:
+    """Calcula los minutos de tardanza respecto a las 09:00:00 (hora peruana)."""
+    limite = hora_entrada.replace(
+        hour=HORA_ENTRADA_OFICIAL,
+        minute=MINUTO_ENTRADA_OFICIAL,
+        second=0,
+        microsecond=0
+    )
+    if hora_entrada > limite:
+        return int((hora_entrada - limite).total_seconds() // 60)
+    return 0
+
+
+def tiene_permiso_reporte_general() -> bool:
+    """Solicita y valida la clave de autorización para generar el reporte general."""
+    print("\n--- AUTORIZACIÓN REQUERIDA PARA REPORTE GENERAL ---")
+    intentos_maximos = 3
+    for intento in range(1, intentos_maximos + 1):
+        clave = input("Ingrese la clave de permiso de RR. HH. / Supervisor: ").strip()
+        if clave == CLAVE_REPORTE_GENERAL:
+            print("[PERMISO CONCEDIDO] Acceso autorizado al reporte general.")
+            return True
+        restantes = intentos_maximos - intento
+        if restantes > 0:
+            print(f"[ACCESO DENEGADO] Clave incorrecta. Intentos restantes: {restantes}.")
+        else:
+            print("[ACCESO DENEGADO] Se agotaron los intentos permitidos para generar el reporte.")
+    return False
+
+
+def cargar_datos_demostracion():
+    """Carga registros de ejemplo (en hora peruana) solo si no existen marcaciones previas."""
+    registros_asistencia.extend([
+        {
+            "dni": "71234567",
+            "fecha": "2026-11-02",
+            "hora_entrada": datetime(2026, 11, 2, 9, 15, 0, tzinfo=ZONA_PERU),
+            "hora_salida": datetime(2026, 11, 2, 17, 15, 0, tzinfo=ZONA_PERU),
+            "horas_trabajadas": 8.0,
+            "tardanza_minutos": 15,
+        },
+        {
+            "dni": "71234567",
+            "fecha": "2026-11-03",
+            "hora_entrada": datetime(2026, 11, 3, 8, 55, 0, tzinfo=ZONA_PERU),
+            "hora_salida": datetime(2026, 11, 3, 17, 5, 0, tzinfo=ZONA_PERU),
+            "horas_trabajadas": 8.17,
+            "tardanza_minutos": 0,
+        },
+        {
+            "dni": "72345678",
+            "fecha": "2026-11-02",
+            "hora_entrada": datetime(2026, 11, 2, 9, 30, 0, tzinfo=ZONA_PERU),
+            "hora_salida": datetime(2026, 11, 2, 17, 0, 0, tzinfo=ZONA_PERU),
+            "horas_trabajadas": 7.5,
+            "tardanza_minutos": 30,
+        },
+    ])
+
+
+# ==============================================================================
+# 3. MÓDULO DE REGISTRO DE ASISTENCIA (Entrada y Salida )
+# ==============================================================================
+def registrar_asistencia():
+    ahora_peru = obtener_hora_peru()
+    print("\n--- REGISTRO DE ASISTENCIA (HORA PERUANA) ---")
+    print(f"Fecha y hora actual (Perú): {ahora_peru.strftime('%Y-%m-%d %H:%M:%S')}")
+    print("1. Marcar ENTRADA (Límite oficial: 09:00 a.m.)")
+    print("2. Marcar SALIDA")
     tipo_marca = input("Seleccione el tipo de marcación (1 o 2): ").strip()
 
-    if tipo_marca not in ["1", "2"]:
+    if tipo_marca not in ("1", "2"):
         print("[ERROR] Opción no válida. Regresando al menú principal.")
         return
 
-    dni = input("Ingrese el número de DNI (8 dígitos): ").strip()
+    dni = normalizar_dni(input("Escanee o ingrese el número de DNI (8 dígitos): "))
 
-    # Validación de cadena (Debe ser numérico y exactamente de 8 dígitos)
-    if not (dni.isdigit() and len(dni) == 8):
+    if not es_formato_dni_valido(dni):
         print("\n[ERROR] El DNI debe contener exactamente 8 dígitos numéricos.")
         return
 
@@ -60,65 +143,66 @@ def registrar_asistencia_manual():
         print(f"\n[ACCESO DENEGADO] El DNI {dni} no se encuentra registrado en la nómina.")
         return
 
-    ahora = datetime.now()
+    ahora = obtener_hora_peru()
     fecha_actual = ahora.strftime("%Y-%m-%d")
-    dia_semana = ahora.weekday()  # 0: Lunes, ..., 5: Sábado, 6: Domingo
+    dia_semana = ahora.weekday()  # 0: Lunes ... 5: Sábado, 6: Domingo
     nombre_empleado = trabajadores[dni]["nombre"]
 
-    # Validar días laborables (Lunes a Sábado -> 0 a 5)
     if dia_semana == 6:
         print("\n[AVISO] Hoy es Domingo (Día no laborable). No se registran asistencias.")
         return
 
     if tipo_marca == "1":
-        # Registrar ENTRADA
-        # Validar si ya marcó entrada hoy
         for reg in registros_asistencia:
-            if reg["dni"] == dni and reg["fecha"] == fecha_actual and reg["hora_entrada"] is not None:
-                print(f"\n[ALERTA] El trabajador {nombre_empleado} ya cuenta con una ENTRADA registrada el día de hoy.")
+            if reg["dni"] == dni and reg["fecha"] == fecha_actual and reg["hora_salida"] is None:
+                print(f"\n[ALERTA] {nombre_empleado} ya tiene una ENTRADA abierta hoy sin marcar SALIDA.")
                 return
 
-        # Calcular tardanza si llega después de las 09:00 a.m.
-        tardanza_min = 0
-        if ahora.hour > HORA_ENTRADA_OFICIAL or (ahora.hour == HORA_ENTRADA_OFICIAL and ahora.minute > 0):
-            # Calcular minutos exactos de tardanza pasada las 9:00 am
-            hora_limite = ahora.replace(hour=HORA_ENTRADA_OFICIAL, minute=0, second=0, microsecond=0)
-            diferencia = ahora - hora_limite
-            tardanza_min = int(diferencia.total_seconds() / 60)
-            print(f"\n[TARDANZA DETECTADA] Llegó tarde por {tardanza_min} minutos.")
+        tardanza_min = calcular_minutos_tardanza(ahora)
+        if tardanza_min > 0:
+            print(f"\n[TARDANZA DETECTADA] {nombre_empleado} llegó {tardanza_min} min después de las 09:00 a.m")
 
         nuevo_registro = {
             "dni": dni,
             "fecha": fecha_actual,
             "hora_entrada": ahora,
             "hora_salida": None,
-            "tardanza_minutos": tardanza_min
+            "horas_trabajadas": 0.0,
+            "tardanza_minutos": tardanza_min,
         }
         registros_asistencia.append(nuevo_registro)
-        print(f"\n[ÉXITO] ENTRADA registrada | Trabajador: {nombre_empleado} | Hora: {ahora.strftime('%H:%M:%S')}")
+        print(f"\n[ÉXITO] ENTRADA registrada | Trabajador: {nombre_empleado} | Hora Perú: {ahora.strftime('%H:%M:%S')}")
 
     elif tipo_marca == "2":
-        # Registrar SALIDA
         registro_activo = None
-        for reg in registros_asistencia:
+        for reg in reversed(registros_asistencia):
             if reg["dni"] == dni and reg["fecha"] == fecha_actual and reg["hora_salida"] is None:
                 registro_activo = reg
                 break
 
         if registro_activo is None:
-            print(f"\n[ERROR] No se encontró un registro de ENTRADA activo hoy para el DNI {dni}. Marque su entrada primero.")
+            print(f"\n[ERROR] No existe una ENTRADA activa hoy para el DNI {dni}. Marque su entrada primero.")
             return
 
+        if ahora < registro_activo["hora_entrada"]:
+            print("\n[ERROR] La hora peruana actual es anterior a la hora de entrada registrada.")
+            return
+
+        horas_jornada = round((ahora - registro_activo["hora_entrada"]).total_seconds() / 3600, 2)
         registro_activo["hora_salida"] = ahora
-        print(f"\n[ÉXITO] SALIDA registrada | Trabajador: {nombre_empleado} | Hora: {ahora.strftime('%H:%M:%S')}")
+        registro_activo["horas_trabajadas"] = horas_jornada
+        print(
+            f"\n[ÉXITO] SALIDA registrada | Trabajador: {nombre_empleado} | "
+            f"Hora Perú: {ahora.strftime('%H:%M:%S')} | Jornada: {horas_jornada:.2f} h"
+        )
 
 
 # ==============================================================================
-# 3. MÓDULO DE REPORTES (Personal por DNI y General consolidado)
+# 4. MÓDULO DE REPORTES (Individual por DNI y General consolidado con permiso)
 # ==============================================================================
 def generar_reporte_por_dni():
-    dni_buscado = input("\nIngrese el DNI del trabajador a consultar (8 dígitos): ").strip()
-    if not (dni_buscado.isdigit() and len(dni_buscado) == 8):
+    dni_buscado = normalizar_dni(input("\nIngrese el DNI del trabajador a consultar (8 dígitos): "))
+    if not es_formato_dni_valido(dni_buscado):
         print("[ERROR] Formato de DNI inválido.")
         return
 
@@ -127,97 +211,114 @@ def generar_reporte_por_dni():
         return
 
     info = trabajadores[dni_buscado]
-    print("\n" + "=" * 70)
+    print("\n" + "=" * 82)
     print(f"REPORTE DIARIO INDIVIDUAL - {info['nombre'].upper()} (DNI: {dni_buscado})")
-    print("=" * 70)
-    print(f"{'FECHA':<15} {'ENTRADA':<15} {'SALIDA':<15} {'TARDANZA (MIN)':<15}")
-    print("-" * 70)
+    print("=" * 82)
+    print(f"{'FECHA':<13} {'ENTRADA':<11} {'SALIDA':<12} {'HORAS':<8} {'TARDANZA':<14}")
+    print("-" * 82)
 
     encontrados = False
+    total_horas_dni = 0.0
+
     for reg in registros_asistencia:
         if reg["dni"] == dni_buscado:
             encontrados = True
             f_str = reg["fecha"]
-            e_str = reg["hora_entrada"].strftime('%H:%M:%S') if reg["hora_entrada"] else "Sin marca"
-            s_str = reg["hora_salida"].strftime('%H:%M:%S') if reg["hora_salida"] else "En curso / Pendiente"
+            e_str = reg["hora_entrada"].strftime("%H:%M:%S") if reg["hora_entrada"] else "Sin marca"
+            if reg["hora_salida"]:
+                s_str = reg["hora_salida"].strftime("%H:%M:%S")
+                h_str = f"{reg['horas_trabajadas']:.2f}h"
+                total_horas_dni += reg["horas_trabajadas"]
+            else:
+                s_str = "Pendiente"
+                h_str = "0.00h"
+
             t_str = f"{reg['tardanza_minutos']} min" if reg["tardanza_minutos"] > 0 else "Puntual"
-            print(f"{f_str:<15} {e_str:<15} {s_str:<15} {t_str:<15}")
+            print(f"{f_str:<13} {e_str:<11} {s_str:<12} {h_str:<8} {t_str:<14}")
 
     if not encontrados:
         print("No se encontraron registros de asistencia para este trabajador.")
-    print("=" * 70)
+    else:
+        print("-" * 82)
+        print(f"Total horas acumuladas registradas: {total_horas_dni:.2f} h / Meta: {info['meta_horas']:.1f} h")
+    print("=" * 82)
 
 
 def generar_reporte_general_y_descuentos():
-    # Cargar datos de prueba si la lista está vacía para visualizar el funcionamiento
-    if not registros_asistencia:
-        registros_asistencia.append({
-            "dni": "71234567", "fecha": "2026-11-01",
-            "hora_entrada": datetime(2026, 11, 1, 9, 15),  # 15 min tarde
-            "hora_salida": datetime(2026, 11, 1, 17, 0), "tardanza_minutos": 15
-        })
-        registros_asistencia.append({
-            "dni": "71234567", "fecha": "2026-11-02",
-            "hora_entrada": datetime(2026, 11, 2, 8, 55),  # Puntual
-            "hora_salida": datetime(2026, 11, 2, 17, 0), "tardanza_minutos": 0
-        })
-        registros_asistencia.append({
-            "dni": "72345678", "fecha": "2026-11-01",
-            "hora_entrada": datetime(2026, 11, 1, 9, 30),  # 30 min tarde
-            "hora_salida": datetime(2026, 11, 1, 17, 0), "tardanza_minutos": 30
-        })
+    if not tiene_permiso_reporte_general():
+        return
 
-    print("\n" + "=" * 80)
-    print(f"{'REPORTE GENERAL MENSUAL Y CÁLCULO DE DESCUENTOS POR TARDANZA':^80}")
-    print("=" * 80)
-    print(f"{'DNI':<10} {'TRABAJADOR':<20} {'DÍAS ASIST.':<12} {'DÍAS TARDANZA':<15} {'DESCUENTO S/.':<15}")
-    print("-" * 80)
+    if not registros_asistencia:
+        print("\n[AVISO] No había registros en memoria; se cargaron datos de prueba para visualización.")
+        cargar_datos_demostracion()
+
+    emision_peru = obtener_hora_peru().strftime("%Y-%m-%d %H:%M:%S (PE)")
+
+    print("\n" + "=" * 96)
+    print(f"{'REPORTE GENERAL MENSUAL Y CÁLCULO DE DESCUENTOS POR TARDANZA':^96}")
+    print(f"{'Generado en hora peruana: ' + emision_peru:^96}")
+    print("=" * 96)
+    print(
+        f"{'DNI':<10} {'TRABAJADOR':<20} {'JORNADAS':<9} {'HORAS':<8} "
+        f"{'MIN. TARD.':<11} {'DESCUENTO':<14}"
+    )
+    print("-" * 96)
 
     datos_para_csv = []
+    total_descuentos = 0.0
 
-    # Bucle FOR: Recorrido iterativo de la nómina completa de trabajadores
     for dni, info in trabajadores.items():
-        dias_asistidos = 0
-        dias_con_tardanza = 0
+        jornadas = 0
+        horas_acum = 0.0
+        minutos_tarde_acum = 0
 
-        # Bucle FOR anidado: Recorre el historial de registros
         for reg in registros_asistencia:
             if reg["dni"] == dni:
-                dias_asistidos += 1
-                if reg["tardanza_minutos"] > 0:
-                    dias_con_tardanza += 1
+                if reg["hora_salida"] is not None:
+                    jornadas += 1
+                    horas_acum += reg["horas_trabajadas"]
+                minutos_tarde_acum += reg["tardanza_minutos"]
 
-        # Cálculo del descuento: 0.5 por cada día que llegó tarde
-        monto_descuento = round(dias_con_tardanza * TARIFA_DESCUENTO_TARDANZA, 2)
+        monto_descuento = round(minutos_tarde_acum * DESCUENTO_POR_MINUTO_TARDE, 2)
+        total_descuentos += monto_descuento
+        dscto_formateado = f"S/ {monto_descuento:.2f}"
 
-        print(f"{dni:<10} {info['nombre']:<20} {dias_asistidos:<12} {dias_con_tardanza:<15} S/ {monto_descuento:<13.2f}")
+        print(
+            f"{dni:<10} {info['nombre']:<20} {jornadas:<9} {horas_acum:<8.2f} "
+            f"{minutos_tarde_acum:<11} {dscto_formateado:<14}"
+        )
 
         datos_para_csv.append([
-            dni, info["nombre"], info["cargo"], dias_asistidos,
-            dias_con_tardanza, monto_descuento
+            dni,
+            info["nombre"],
+            info["cargo"],
+            jornadas,
+            round(horas_acum, 2),
+            minutos_tarde_acum,
+            monto_descuento,
+            emision_peru,
         ])
 
-    print("=" * 80)
+    print("=" * 96)
+    print(f"Total descuentos calculados en el reporte: S/ {total_descuentos:.2f}")
 
-    # Exportar reporte general a archivo CSV
     nombre_archivo = "reporte_general_asistencia.csv"
-    with open(nombre_archivo, mode="w", newline="", encoding="utf-8") as archivo:
-        escritor = csv.writer(archivo)
-        escritor.writerow([
-            "DNI",
-            "Nombre",
-            "Cargo",
-            "Dias_Asistidos",
-            "Dias_Con_Tardanza",
-            "Descuento_Total_Soles"
-        ])
-        escritor.writerows(datos_para_csv)
-
-    print(f"[EXPORTACIÓN EXITOSA] El archivo '{nombre_archivo}' ha sido generado correctamente.\n")
+    try:
+        with open(nombre_archivo, mode="w", newline="", encoding="utf-8") as archivo:
+            escritor = csv.writer(archivo)
+            escritor.writerow([
+                "DNI", "Nombre", "Cargo", "Jornadas_Completas",
+                "Horas_Trabajadas", "Minutos_Tardanza", "Descuento_Soles",
+                "Fecha_Hora_Emision_Peru"
+            ])
+            escritor.writerows(datos_para_csv)
+        print(f"[EXPORTACIÓN EXITOSA] El archivo '{nombre_archivo}' ha sido generado correctamente.\n")
+    except OSError as e:
+        print(f"[ERROR] No se pudo guardar el archivo CSV: {e}\n")
 
 
 # ==============================================================================
-# 4. BUCLE PRINCIPAL DEL SISTEMA (While)
+# 5. BUCLE PRINCIPAL DEL SISTEMA (While)
 # ==============================================================================
 def menu_principal():
     print("==================================================================")
@@ -225,16 +326,17 @@ def menu_principal():
     print("==================================================================")
 
     while True:
-        print("\n--- MENÚ PRINCIPAL ---")
+        ahora_peru = obtener_hora_peru().strftime("%Y-%m-%d %H:%M:%S")
+        print(f"\n--- MENÚ PRINCIPAL | Hora Perú: {ahora_peru} ---")
         print("1. Registrar asistencia (Marcar Entrada / Salida)")
         print("2. Generar reporte individual por DNI")
-        print("3. Generar reporte general mensual y descuentos")
+        print("3. Generar reporte general mensual y descuentos (Requiere permiso)")
         print("4. Salir del sistema")
 
         opcion = input("\nSeleccione una opción (1-4): ").strip()
 
         if opcion == "1":
-            registrar_asistencia_manual()
+            registrar_asistencia()
         elif opcion == "2":
             generar_reporte_por_dni()
         elif opcion == "3":
@@ -246,6 +348,5 @@ def menu_principal():
             print("[ERROR] Opción no válida. Intente nuevamente.")
 
 
-# Ejecución del programa
 if __name__ == "__main__":
     menu_principal()

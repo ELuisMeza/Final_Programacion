@@ -1,0 +1,49 @@
+flowchart TD
+    Start([Inicio]) --> Menu[Mostrar menu principal]
+    Menu --> Opcion{"Opcion?"}
+
+    Opcion -->|1| RegAsist[Registrar asistencia]
+    Opcion -->|2| RepDni[Reporte individual por DNI]
+    Opcion -->|3| RepGen[Reporte general y descuentos]
+    Opcion -->|4| Salir([Cerrar sistema])
+    Opcion -->|Otro| ErrOpcion[Error: opcion no valida]
+    ErrOpcion --> Menu
+
+    RegAsist --> TipoMarca{"Tipo de marcacion?"}
+    TipoMarca -->|No es 1 ni 2| ErrTipo[Error: opcion no valida]
+    ErrTipo --> Menu
+    TipoMarca -->|1 o 2| PedirDni[Pedir DNI]
+    PedirDni --> ValDni{"DNI valido y en nomina?"}
+    ValDni -->|No| ErrDni[Error o acceso denegado]
+    ErrDni --> Menu
+    ValDni -->|Si| DiaLab{"Es dia laborable?"}
+    DiaLab -->|Domingo| AvisoDom[Aviso: no laborable]
+    AvisoDom --> Menu
+    DiaLab -->|Lunes a Sabado| EntradaOSalida{"Entrada o salida?"}
+
+    EntradaOSalida -->|Entrada| YaEntrada{"Ya marco entrada hoy?"}
+    YaEntrada -->|Si| AlertaDup[Alerta: ya registrado]
+    AlertaDup --> Menu
+    YaEntrada -->|No| CalcTardanza[Calcular tardanza vs 09:00]
+    CalcTardanza --> GuardarEnt[Guardar registro de entrada]
+    GuardarEnt --> Menu
+
+    EntradaOSalida -->|Salida| BuscarEnt{"Hay entrada activa hoy?"}
+    BuscarEnt -->|No| ErrSinEnt[Error: marque entrada primero]
+    ErrSinEnt --> Menu
+    BuscarEnt -->|Si| GuardarSal[Registrar hora de salida]
+    GuardarSal --> Menu
+
+    RepDni --> ValDni2{"DNI valido y existe?"}
+    ValDni2 -->|No| ErrRep[Error de DNI]
+    ErrRep --> Menu
+    ValDni2 -->|Si| MostrarHist[Mostrar historial de asistencia]
+    MostrarHist --> Menu
+
+    RepGen --> DatosPrueba{"Hay registros?"}
+    DatosPrueba -->|No| CargarDemo[Cargar datos de prueba]
+    DatosPrueba -->|Si| Calcular
+    CargarDemo --> Calcular[Calcular dias y descuentos]
+    Calcular --> MostrarTabla[Mostrar tabla en consola]
+    MostrarTabla --> ExportCsv[Exportar CSV]
+    ExportCsv --> Menu

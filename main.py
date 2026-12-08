@@ -7,8 +7,12 @@ try:
 except Exception:
     ZONA_PERU = timezone(timedelta(hours=-5))
 
+
 # ==============================================================================
-# 1. BASE DE DATOS INICIAL (Diccionarios y Listas)
+# BLOQUE 1 — DATOS Y CONFIGURACIÓN DEL SISTEMA
+# Expositor: Persona 1
+# Qué explicar: nómina (diccionario), lista de asistencias en memoria,
+#               reglas de horario, descuento y clave de permiso.
 # ==============================================================================
 trabajadores = {
     "72893233": {"nombre": "Alejandro Rojas", "cargo": "Auxiliar", "sueldo_base": 1400.0, "meta_horas": 160.0},
@@ -33,7 +37,10 @@ CLAVE_REPORTE_GENERAL = "RRHH2026" # Clave de permiso para generar reporte gener
 
 
 # ==============================================================================
-# 2. FUNCIONES AUXILIARES (HORA , VALIDACIÓN Y PERMISOS)
+# BLOQUE 2 — FUNCIONES AUXILIARES
+# Expositor: Persona 2
+# Qué explicar: zona horaria Perú, validación de DNI, cálculo de tardanza,
+#               autorización del reporte general y datos de demostración.
 # ==============================================================================
 def obtener_hora_peru() -> datetime:
     return datetime.now(ZONA_PERU)   #Devuelve la fecha y hora actual en zona horaria de Perú (America/Lima, UTC-5)
@@ -110,7 +117,10 @@ def cargar_datos_demostracion():
 
 
 # ==============================================================================
-# 3. MÓDULO DE REGISTRO DE ASISTENCIA (Entrada y Salida )
+# BLOQUE 3 — REGISTRO DE ASISTENCIA (ENTRADA / SALIDA)
+# Expositor: Persona 3
+# Qué explicar: flujo de marcación, validaciones (DNI, domingo, duplicados),
+#               cálculo de jornada y guardado en memoria.
 # ==============================================================================
 def registrar_asistencia():
     ahora_peru = obtener_hora_peru()
@@ -189,7 +199,10 @@ def registrar_asistencia():
 
 
 # ==============================================================================
-# 4. MÓDULO DE REPORTES (Individual por DNI y General consolidado con permiso)
+# BLOQUE 4 — REPORTES Y MENÚ PRINCIPAL
+# Expositor: Persona 4
+# Qué explicar: reporte individual, reporte general con descuentos + CSV,
+#               bucle while del menú y arranque del programa.
 # ==============================================================================
 def generar_reporte_por_dni():
     dni_buscado = normalizar_dni(input("\nIngrese el DNI del trabajador a consultar (8 dígitos): "))
@@ -308,9 +321,6 @@ def generar_reporte_general_y_descuentos():
         print(f"[ERROR] No se pudo guardar el archivo CSV: {e}\n")
 
 
-# ==============================================================================
-# 5. BUCLE PRINCIPAL DEL SISTEMA (While)
-# ==============================================================================
 def menu_principal():
     print("==================================================================")
     print("   SISTEMA DE CONTROL DE ASISTENCIA Y GESTIÓN DE INCIDENCIAS      ")
